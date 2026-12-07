@@ -184,21 +184,17 @@ def add_logging_instrumentation(config: Config) -> None:
 
 
 # The OpenTelemetry log handler classes an application can attach itself. The
-# one in the SDK is deprecated and is removed in a future release, so it is
-# only looked for when it is there.
+# one in the SDK was removed in version 1.46.0, so it is only looked for when
+# it is there.
 def _logging_handler_classes() -> tuple[tuple[type, ...], type | None]:
     from opentelemetry.instrumentation.logging.handler import LoggingHandler
+    from opentelemetry.sdk import _logs as sdk_logs
 
     classes: list[type] = [LoggingHandler]
-    deprecated: type | None = None
+    deprecated: type | None = getattr(sdk_logs, "LoggingHandler", None)
 
-    try:
-        from opentelemetry.sdk._logs import LoggingHandler as SDKLoggingHandler
-    except ImportError:
-        pass
-    else:
-        deprecated = SDKLoggingHandler
-        classes.append(SDKLoggingHandler)
+    if deprecated is not None:
+        classes.append(deprecated)
 
     return tuple(classes), deprecated
 

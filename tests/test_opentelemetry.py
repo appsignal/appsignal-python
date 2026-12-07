@@ -6,9 +6,10 @@ import os
 from typing import cast
 from unittest.mock import Mock
 
+import pytest
 from opentelemetry.instrumentation.logging.handler import LoggingHandler
+from opentelemetry.sdk import _logs as sdk_logs
 from opentelemetry.sdk._logs import LoggerProvider
-from opentelemetry.sdk._logs import LoggingHandler as SDKLoggingHandler
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 
@@ -245,6 +246,15 @@ def test_add_logging_instrumentation_reports_the_code_and_exception(log_records)
 COLLECTOR_OPTIONS = Options(collector_endpoint="https://collector.example")
 
 
+@pytest.fixture
+def sdk_logging_handler():
+    handler = getattr(sdk_logs, "LoggingHandler", None)
+    if handler is None:
+        pytest.skip("The OpenTelemetry SDK no longer has its log handler")
+
+    return handler
+
+
 def logging_config(logger_name, handler, propagate=True):
     return {
         "version": 1,
@@ -289,10 +299,10 @@ def test_add_logging_instrumentation_warns_once_per_logger(mocker):
     assert warning.call_count == 1
 
 
-def test_start_logging_says_the_sdk_handler_is_deprecated(mocker):
+def test_start_logging_says_the_sdk_handler_is_deprecated(mocker, sdk_logging_handler):
     warning = mocker.patch("appsignal.opentelemetry.logger.warning")
     _start_logging(Config(COLLECTOR_OPTIONS))
-    handler = SDKLoggingHandler(level=logging.NOTSET)
+    handler = sdk_logging_handler(level=logging.NOTSET)
 
     logging.config.dictConfig(logging_config("duplicate", handler))
 
@@ -302,10 +312,12 @@ def test_start_logging_says_the_sdk_handler_is_deprecated(mocker):
 # An application that attaches the handler itself disables the logging
 # instrumentation, so nothing is duplicated, but the handler it was told to
 # attach is still the deprecated one.
-def test_start_logging_says_so_without_the_logging_instrumentation(mocker):
+def test_start_logging_says_so_without_the_logging_instrumentation(
+    mocker, sdk_logging_handler
+):
     warning = mocker.patch("appsignal.opentelemetry.logger.warning")
     _start_logging(Config(COLLECTOR_OPTIONS))
-    handler = SDKLoggingHandler(level=logging.NOTSET)
+    handler = sdk_logging_handler(level=logging.NOTSET)
 
     logging.config.dictConfig(logging_config("duplicate", handler))
 
@@ -313,11 +325,13 @@ def test_start_logging_says_so_without_the_logging_instrumentation(mocker):
     assert "deprecated" in warning.call_args.args[0]
 
 
-def test_start_logging_says_so_for_a_logger_that_does_not_propagate(mocker):
+def test_start_logging_says_so_for_a_logger_that_does_not_propagate(
+    mocker, sdk_logging_handler
+):
     warning = mocker.patch("appsignal.opentelemetry.logger.warning")
     _start_logging(Config(COLLECTOR_OPTIONS))
     add_logging_instrumentation(Config(COLLECTOR_OPTIONS))
-    handler = SDKLoggingHandler(level=logging.NOTSET)
+    handler = sdk_logging_handler(level=logging.NOTSET)
 
     logging.config.dictConfig(
         logging_config("duplicate_not_propagating", handler, propagate=False)
