@@ -598,7 +598,10 @@ def test_opentelemetry_resource():
     assert resource.attributes["appsignal.config.revision"] == "abc123"
     assert resource.attributes["appsignal.config.app_path"] == "/path/to/app"
     assert resource.attributes["appsignal.config.platform"] == "heroku"
-    assert resource.attributes["appsignal.config.language_integration"] == "python"
+    assert (
+        resource.attributes["appsignal.config.language_integration"]
+        == f"python-{__version__}"
+    )
     assert resource.attributes["service.name"] == "test-service"
     assert resource.attributes["host.name"] == "test-host"
 
@@ -650,7 +653,10 @@ def test_opentelemetry_resource_with_defaults():
     # Test default values
     assert resource.attributes["appsignal.config.revision"] == "unknown"
     assert resource.attributes["service.name"] == "app"
-    assert resource.attributes["appsignal.config.language_integration"] == "python"
+    assert (
+        resource.attributes["appsignal.config.language_integration"]
+        == f"python-{__version__}"
+    )
 
     # Test that None values are excluded
     assert "appsignal.config.name" not in resource.attributes
