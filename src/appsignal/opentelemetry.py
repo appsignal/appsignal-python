@@ -34,6 +34,7 @@ from opentelemetry.sdk.trace.export import (
 )
 
 from . import internal_logger as logger
+from .__about__ import __version__
 from ._headers import normalize_headers
 from .config import Config, list_to_env_str
 
@@ -512,7 +513,7 @@ def _resource(config: Config) -> Resource:
             "appsignal.config.revision": config.options.get("revision") or "unknown",
             "appsignal.config.app_path": config.options.get("app_path"),
             "appsignal.config.platform": config.options.get("platform"),
-            "appsignal.config.language_integration": "python",
+            "appsignal.config.language_integration": f"python-{__version__}",
             "service.name": config.options.get("service_name") or "app",
             "host.name": config.options.get("hostname") or "unknown",
             "appsignal.config.filter_attributes": config.options.get(
