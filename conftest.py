@@ -35,6 +35,7 @@ from appsignal.check_in.scheduler import _reset_scheduler
 from appsignal.client import _reset_client
 from appsignal.heartbeat import _heartbeat_class_warning, _heartbeat_helper_warning
 from appsignal.internal_logger import _reset_logger
+from appsignal.metrics import _logged_warnings
 from appsignal.opentelemetry import METRICS_PREFERRED_TEMPORALITY, _providers
 from appsignal.tracing import _set_params_warning
 
@@ -251,6 +252,11 @@ def reset_global_client() -> Any:
 @pytest.fixture(scope="function", autouse=True)
 def reset_set_params_warning() -> Any:
     _set_params_warning.reset()
+
+
+@pytest.fixture(scope="function", autouse=True)
+def reset_metric_name_warnings() -> Any:
+    _logged_warnings.clear()
 
 
 @pytest.fixture(scope="function", autouse=True)
