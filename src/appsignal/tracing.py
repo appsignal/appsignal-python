@@ -169,13 +169,13 @@ def set_root_name(root_name: str, span: Span | None = None) -> None:
         _set_attribute("appsignal.root_name", root_name, span)
 
 
-def set_error(error: Exception, span: Span | None = None) -> None:
+def set_error(error: BaseException, span: Span | None = None) -> None:
     span = span or trace.get_current_span()
     span.set_status(Status(StatusCode.ERROR))
     span.record_exception(error, attributes={"appsignal.alert_this_error": True})
 
 
-def send_error(error: Exception) -> None:
+def send_error(error: BaseException) -> None:
     with send_error_with_context(error):
         pass
 
@@ -184,7 +184,7 @@ _send_error_tracer = trace.get_tracer("Appsignal.send_error")
 
 
 @contextmanager
-def send_error_with_context(error: Exception) -> Iterator[Span]:
+def send_error_with_context(error: BaseException) -> Iterator[Span]:
     name = error.__class__.__name__
 
     # Passing an empty context ensures the new span does not use the current

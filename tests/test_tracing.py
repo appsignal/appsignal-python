@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import sys
+
 import pytest
 from opentelemetry import trace
 from opentelemetry.trace import StatusCode
@@ -30,6 +32,10 @@ tracer = trace.get_tracer("appsignal/tests")
 
 
 class FooError(Exception):
+    pass
+
+
+class FooBaseError(BaseException):
     pass
 
 
@@ -395,3 +401,30 @@ def test_send_error_with_context_closes_span_when_block_raises(spans):
     assert event.name == "exception"
     assert event.attributes["exception.type"] == "tests.test_tracing.FooError"
     assert event.attributes["exception.message"] == "Whoops!"
+
+
+def test_error_helpers_accept_base_exception(spans):
+    try:
+        raise FooBaseError("Base whoops!")
+    except FooBaseError:
+        exc = sys.exc_info()[1]
+
+    assert exc is not None
+
+    with tracer.start_as_current_span("base_error_span"):
+        set_error(exc)
+
+    send_error(exc)
+
+    with send_error_with_context(exc):
+        set_params({"source": "base"})
+
+    recorded = spans()
+    assert len(recorded) == 3
+
+    for span in recorded:
+        assert span.status.status_code == StatusCode.ERROR
+        event = span.events[0]
+        assert event.name == "exception"
+        assert event.attributes["exception.type"] == "tests.test_tracing.FooBaseError"
+        assert event.attributes["exception.message"] == "Base whoops!"
